@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Табель учёта рабочего времени</title>
+<style>
+  :root { --bg:#f5f7fa; --card:#fff; --line:#e2e8f0; --txt:#1e293b; --muted:#64748b; --acc:#2563eb; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--txt); }
+  header { background:var(--acc); color:#fff; padding:18px 20px; }
+  header h1 { margin:0; font-size:20px; }
+  header p { margin:4px 0 0; font-size:13px; opacity:.85; }
+  main { max-width:960px; margin:20px auto; padding:0 16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:16px; }
+  .row { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; }
+  label { display:block; font-size:12px; color:var(--muted); margin-bottom:4px; }
+  input, select, button { font:inherit; }
+  input, select { padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  button { cursor:pointer; border:0; border-radius:8px; padding:9px 14px; background:var(--acc); color:#fff; }
+  button.ghost { background:#eef2ff; color:var(--acc); }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { padding:8px; border-bottom:1px solid var(--line); text-align:left; }
+  th { font-size:12px; text-transform:uppercase; letter-spacing:.03em; color:var(--muted); }
+  tr.total td { font-weight:600; }
+  .del { background:transparent; color:#dc2626; padding:4px 8px; }
+  .empty { color:var(--muted); text-align:center; padding:18px; }
+  footer { color:var(--muted); font-size:12px; text-align:center; padding:18px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Табель учёта рабочего времени</h1>
+  <p>Статический сайт: записи хранятся в браузере и экспортируются в data.json</p>
+</header>
+<main>
+  <section class="card">
+    <form id="entry" class="row">
+      <div>
+        <label for="date">Дата</label>
+        <input type="date" id="date" required>
+      </div>
+      <div>
+        <label for="name">Сотрудник</label>
+        <input type="text" id="name" placeholder="Иванов И.И." required>
+      </div>
+      <div>
+        <label for="hours">Часы</label>
+        <input type="number" id="hours" min="0" max="24" step="0.5" value="8" required>
+      </div>
+      <div>
+        <label for="note">Комментарий</label>
+        <input type="text" id="note" placeholder="Смена">
+      </div>
+      <button type="submit">Добавить запись</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <table>
+      <thead>
+        <tr><th>Дата</th><th>Сотрудник</th><th>Часы</th><th>Комментарий</th><th></th></tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="row" style="margin-top:12px">
+      <button type="button" class="ghost" id="export">Экспорт data.json</button>
+      <button type="button" class="ghost" id="clear">Очистить</button>
+    </div>
+  </section>
+</main>
+<footer>GitHub Pages · резервная копия data.json создаётся workflow backup.yml</footer>
+<script>
+  var KEY = 'timesheet.records';
+  var rowsEl = document.getElementById('rows');
+  var form = document.getElementById('entry');
+  var records = [];
+
+  function save() {
+    localStorage.setItem(KEY, JSON.stringify(records));
+  }
+
+  function render() {
+    rowsEl.innerHTML = '';
+    if (!records.length) {
+      rowsEl.innerHTML = '<tr><td colspan="5" class="empty">Записей пока нет</td></tr>';
+    }
+    var total = 0;
+    var sorted = records.map(function (r, i) { return { r: r, i: i }; })
+      .sort(function (a, b) { return String(a.r.date).localeCompare(String(b.r.date)); });
+    sorted.forEach(function (item) {
+      var r = item.r;
+      total += Number(r.hours) || 0;
+      var tr = document.createElement('tr');
+      [r.date, r.name, r.hours, r.note || ''].forEach(function (v) {
+        var td = document.createElement('td');
+        td.textContent = v == null ? '' : String(v);
+        tr.appendChild(td);
+      });
+      var td = document.createElement('td');
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'del';
+      btn.textContent = 'Удалить';
+      btn.addEventListener('click', function () {
+        records.splice(item.i, 1);
+        save();
+        render();
+      });
+      td.appendChild(btn);
+      tr.appendChild(td);
+      rowsEl.appendChild(tr);
+    });
+    var totalRow = document.createElement('tr');
+    totalRow.className = 'total';
+    totalRow.innerHTML = '<td colspan="2">Итого</td><td>' + total + '</td><td colspan="2"></td>';
+    rowsEl.appendChild(totalRow);
+  }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    records.push({
+      date: document.getElementById('date').value,
+      name: document.getElementById('name').value.trim(),
+      hours: Number(document.getElementById('hours').value),
+      note: document.getElementById('note').value.trim()
+    });
+    save();
+    render();
+    form.reset();
+    document.getElementById('hours').value = 8;
+  });
+
+  document.getElementById('export').addEventListener('click', function () {
+    var blob = new Blob([JSON.stringify({ records: records }, null, 2)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'data.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  document.getElementById('clear').addEventListener('click', function () {
+    if (confirm('Удалить все записи?')) {
+      records = [];
+      save();
+      render();
+    }
+  });
+
+  try {
+    records = JSON.parse(localStorage.getItem(KEY) || '[]');
+  } catch (err) {
+    records = [];
+  }
+
+  fetch('data.json', { cache: 'no-store' })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (d) {
+      if (!records.length && d && Array.isArray(d.records)) {
+        records = d.records;
+        save();
+      }
+      render();
+    })
+    .catch(function () { render(); });
+
+  render();
+</script>
+</body>
+</html>
