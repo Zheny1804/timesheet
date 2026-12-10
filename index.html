@@ -153,6 +153,20 @@ html[data-theme=dark] .chip.on{background:var(--grd);border-color:var(--grd);col
 .seg button.on{background:var(--card);color:var(--tx);font-weight:600;box-shadow:0 1px 3px rgba(18,33,47,.12)}
 .seg button.on[data-mode="1"]{color:var(--gr)}
 .seg button.on[data-mode="2"]{color:var(--rd)}
+.paymode{width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:9px 11px;border:1px solid var(--line2);border-radius:10px;background:var(--card);color:var(--tx2);cursor:pointer;font:500 13px var(--ff);min-height:48px}
+.paymode .paydot{width:27px;height:27px;display:grid;place-items:center;border-radius:8px;background:var(--brs);color:var(--br);font-weight:700;flex:0 0 auto}
+.paymode .paycopy{flex:1;min-width:0}
+.paymode .paycopy b{display:block;color:var(--tx);font-weight:600}
+.paymode .paycopy small{display:block;color:var(--tx3);font-size:10.5px;font-weight:400;line-height:1.35;margin-top:2px}
+.paymode .paystate{font-size:11px;color:var(--tx3);white-space:nowrap}
+.paymode.on{border-color:var(--br);background:var(--brs);color:var(--br)}
+.paymode.on .paystate{color:var(--br);font-weight:600}
+.cdmarks{height:10px;min-height:10px;display:flex;align-items:center;justify-content:center;gap:4px;margin-top:1px;line-height:1}
+.cd .att{font-style:normal;font-size:9px;line-height:1;font-weight:700}
+.cd .att.cancel{color:var(--rd)}
+.cd .paidmark{font-size:8px;line-height:1;font-weight:700;font-style:normal;color:var(--br)}
+.cd.ok .paidmark{color:#FFE3A1}
+.sq.paid{background:var(--brs);border:1px solid color-mix(in srgb,var(--br) 35%,transparent);color:var(--br);font-size:9px}
 #listHost{scroll-margin-top:calc(var(--h) + 12px)}
 .fam{margin-bottom:14px}
 .fh{display:flex;align-items:center;gap:10px;padding:0 2px 8px}
@@ -208,6 +222,8 @@ html[data-theme=dark] .chip.on{background:var(--grd);border-color:var(--grd);col
 .cd.ok{background:var(--gr);border-color:var(--gr);color:#fff;font-weight:600}
 .cd.ok:after{display:none}
 .cd.no{background:var(--rds);border-color:color-mix(in srgb,var(--rd) 45%,transparent);color:var(--rd)}
+.cd .paidmark{font-size:8px;line-height:1;font-weight:700;font-style:normal;color:var(--br)}
+.cd.ok .paidmark{color:#FFE3A1}
 .cd.now{box-shadow:0 0 0 2px var(--br)}
 .cd i{font-style:normal;font-size:9px;line-height:1;opacity:.9}
 .cd.pop{animation:pop .26s cubic-bezier(.2,.9,.2,1)}
@@ -473,11 +489,11 @@ function seed(){
   kids.push({id:'k'+(i+1),key:nk(),name:d[i][0],fam:d[i][1],minutes:d[i][2],days:d[i][3],color:COL[i%COL.length]});
   marks['k'+(i+1)]={};
  }
- return {v:8,fams:fams,kids:kids,marks:marks,meta:{minutes:45}};
+ return {v:8,fams:fams,kids:kids,marks:marks,paid:{},meta:{minutes:45}};
 }
 function norm(d){
  if(!d||!Array.isArray(d.kids))return null;
- d.fams=Array.isArray(d.fams)?d.fams:[];d.marks=d.marks||{};d.meta=d.meta||{};
+ d.fams=Array.isArray(d.fams)?d.fams:[];d.marks=d.marks||{};d.paid=d.paid||{};d.meta=d.meta||{};
  d.meta.minutes=cl(+d.meta.minutes||45,10,240);
  d.fams.forEach(function(f){if(!f.id)f.id=uid('f');if(!f.key)f.key=nk();});
  d.kids.forEach(function(k){
@@ -493,7 +509,8 @@ function lsW(k,v){try{localStorage.setItem(k,v);}catch(e){storage=false;}}
 function lsFirst(keys){var i,v;for(i=0;i<keys.length;i++){v=ls(keys[i]);if(v)return v;}return null;}
 function stripDemo(d){
  if(!d||!d.marks)return d;
- d.kids.forEach(function(k){if(DEMO[k.id]&&k.name===DEMO[k.id])d.marks[k.id]={};});
+ d.paid=d.paid||{};
+ d.kids.forEach(function(k){if(DEMO[k.id]&&k.name===DEMO[k.id]){d.marks[k.id]={};d.paid[k.id]={};}});
  return d;
 }
 function load(){
@@ -511,13 +528,17 @@ function load(){
 function saveLocal(){clearTimeout(svT);svT=setTimeout(function(){lsW(KD,JSON.stringify(S));},150);}
 function saveSet(){lsW(KS,JSON.stringify(SET));}
 function savePref(){lsW(KP,JSON.stringify(PREF));}
-function snap(){return {v:8,updated:new Date().toISOString(),fams:S.fams,kids:S.kids,marks:S.marks,meta:{minutes:S.meta.minutes}};}
+function snap(){return {v:8,updated:new Date().toISOString(),fams:S.fams,kids:S.kids,marks:S.marks,paid:S.paid||{},meta:{minutes:S.meta.minutes}};}
+function localSnap(){return snap();}
 function kid(id){var i;for(i=0;i<S.kids.length;i++){if(S.kids[i].id===id)return S.kids[i];}return null;}
 function fam(id){var i;for(i=0;i<S.fams.length;i++){if(S.fams[i].id===id)return S.fams[i];}return null;}
 function kidsOf(f){return S.kids.filter(function(k){return k.fam===f;});}
 function mark(id,d){var m=S.marks[id];return m&&m[d]?m[d]:0;}
 function setMark(id,d,v){if(!S.marks[id])S.marks[id]={};if(!v)delete S.marks[id][d];else S.marks[id][d]=v;}
-function markCount(){var n=0;Object.keys(S.marks).forEach(function(id){n+=Object.keys(S.marks[id]||{}).length;});return n;}
+function isPaid(id,d){var m=S.paid&&S.paid[id];return !!(m&&m[d]);}
+function setPaid(id,d,v){if(!S.paid)S.paid={};if(!S.paid[id])S.paid[id]={};if(v)S.paid[id][d]=true;else delete S.paid[id][d];}
+function paidCount(id,y,m){var map=S.paid&&S.paid[id]||{},prefix=mk(y,m),n=0;Object.keys(map).forEach(function(d){if(d.slice(0,7)===prefix&&map[d])n++;});return n;}
+function markCount(){var n=0;Object.keys(S.marks).forEach(function(id){n+=Object.keys(S.marks[id]||{}).length;});Object.keys(S.paid||{}).forEach(function(id){n+=Object.keys(S.paid[id]||{}).length;});return n;}
 function bulkIds(){return Object.keys(U.bulk).filter(function(id){return U.bulk[id]&&kid(id);});}
 function stat(id,y,m){
  var k=kid(id),o={done:0,cancel:0,min:0,plan:0};if(!k)return o;
@@ -533,10 +554,11 @@ function sum(list,y,m){var t={done:0,cancel:0,min:0,plan:0};list.forEach(functio
 function allDone(id){var m=S.marks[id]||{},n=0;Object.keys(m).forEach(function(k){if(m[k]===1)n++;});return n;}
 function hist(label){HIST.push({l:label,d:JSON.stringify(S)});if(HIST.length>25)HIST.shift();patchUndo();}
 function changed(){ST.rev++;ST.dirty=true;saveLocal();patchSave();queue();}
+function changedLocal(){saveLocal();patchUndo();}
 function act(label,fn){hist(label);fn();changed();render();}
 function undo(){
  if(!HIST.length){toast('Нечего отменять');return;}
- S=norm(JSON.parse(HIST.pop().d));changed();
+ var last=HIST.pop();S=norm(JSON.parse(last.d));changed();
  if(U.sel&&!kid(U.sel))U.sel=null;
  Object.keys(U.bulk).forEach(function(id){if(!kid(id))delete U.bulk[id];});
  render();toast('Действие отменено');
@@ -604,7 +626,7 @@ function pull(silent){
  ST.busy=true;setSt('busy','Загружаем табель…');prog(true);
  return readRemote().then(function(r){
   ST.busy=false;prog(false);ST.at=Date.now();if(r.sha)ST.sha=r.sha;
-  if(!ST.dirty){S=r.data;saveLocal();if(!P.on)render();}
+  if(!ST.dirty){S=r.data;S.paid=S.paid||{};saveLocal();if(!P.on)render();}
   setSt(canWrite()?'ok':'local',canWrite()?(ST.dirty?'Есть несохранённые отметки':'Табель сохранён'):'Отметки хранятся на этом устройстве');
   if(!silent)toast('Табель загружен');
  }).catch(function(e){
@@ -678,27 +700,28 @@ function toast(msg,kind,undoable){
  while($('#toasts').children.length>3)$('#toasts').removeChild($('#toasts').firstChild);
 }
 
+function markIcons(v,p){return '<span class="cdmarks">'+(v===1?'<i class="att">✓</i>':v===2?'<i class="att cancel">×</i>':'')+(p?'<b class="paidmark">₽</b>':'')+'</span>';}
+function markTitle(date,v,p,pln){var a=[fd(date)];if(v===1)a.push('урок проведён');else if(v===2)a.push('урок отменён');else if(pln)a.push('день по расписанию, отметки о проведении нет');else a.push('отметки о проведении нет');if(p)a.push('оплачен');return a.join(' · ');}
 function calHTML(id,y,m){
  var k=kid(id),n=nd(y,m),f=wd(y,m,1),h='',i;
  WD.forEach(function(w){h+='<span class="cw">'+w+'</span>';});
  for(i=0;i<f;i++)h+='<span class="cd void"></span>';
  for(i=1;i<=n;i++){
-  var kk=ymd(y,m,i),v=mark(id,kk),we=wd(y,m,i)>4,pln=PREF.sched&&!v&&kk>TK&&k&&k.days.indexOf(wd(y,m,i))>=0;
+  var kk=ymd(y,m,i),v=mark(id,kk),p=isPaid(id,kk),we=wd(y,m,i)>4,pln=PREF.sched&&!v&&kk>TK&&k&&k.days.indexOf(wd(y,m,i))>=0;
   var c=(v===1?' ok':v===2?' no':'')+(we?' we':'')+(kk===TK?' now':'')+(pln?' pl':'');
-  var g=v===1?'<i>✓</i>':v===2?'<i>×</i>':'';
-  var t=fd(kk)+' — '+(v===1?'урок проведён':v===2?'урок отменён':pln?'день по расписанию, отметки нет':'занятия не было');
-  h+='<button class="cd'+c+'" data-act="mark" data-id="'+id+'" data-date="'+kk+'" data-day="'+i+'" title="'+esc(t)+'" aria-label="'+esc(t)+'">'+i+g+'</button>';
+  var t=markTitle(kk,v,p,pln);
+  h+='<button class="cd'+c+'" data-act="mark" data-id="'+id+'" data-date="'+kk+'" data-day="'+i+'" title="'+esc(t)+'" aria-label="'+esc(t)+'">'+i+markIcons(v,p)+'</button>';
  }
  return '<div class="cal">'+h+'</div>';
 }
 function legend(){
- return '<div class="legend"><span class="lg"><span class="sq ok">✓</span>проведён</span><span class="lg"><span class="sq no">×</span>отменён</span>'+
+ return '<div class="legend"><span class="lg"><span class="sq ok">✓</span>проведён</span><span class="lg"><span class="sq no">×</span>отменён</span><span class="lg"><span class="sq paid">₽</span>оплачен</span>'+
  (PREF.sched?'<span class="lg"><span class="sq pl"></span>день расписания</span>':'')+'<span class="lg"><span class="sq em"></span>нет отметки</span></div>';
 }
 function tiles(id){var s=stat(id,U.y,U.m);return '<div class="tile g"><i>Проведено</i><b>'+s.done+'</b></div><div class="tile"><i>Часы</i><b>'+hrs(s.min)+'</b></div><div class="tile"><i>Отменено</i><b>'+s.cancel+'</b></div>';}
 function detail(k){
  var f=k.fam?fam(k.fam):null,s=stat(k.id,U.y,U.m);
- var zero=(s.done+s.cancel)===0?'<div class="hint" data-zero="1">Отметок в этом месяце нет.</div>':'';
+ var zero=(s.done+s.cancel+paidCount(k.id,U.y,U.m))===0?'<div class="hint" data-zero="1">Отметок в этом месяце нет.</div>':'';
  return '<div class="dh"><span class="ini" style="--c:'+esc(k.color)+'">'+esc(ini(k.name))+'</span>'+
  '<div style="flex:1;min-width:0"><h2>'+esc(k.name)+'</h2><div class="sub">'+esc(f?f.name:'Без семьи')+' · '+k.minutes+' мин</div></div>'+
  '<button class="btn sm mob" data-act="tolist">'+ic('up',14)+'К списку</button></div>'+
@@ -706,8 +729,10 @@ function detail(k){
  '<button data-act="mode" data-mode="1" class="'+(U.mode===1?'on':'')+'">'+ic('check',15)+'Проведён</button>'+
  '<button data-act="mode" data-mode="2" class="'+(U.mode===2?'on':'')+'">'+ic('x',15)+'Отменён</button>'+
  '<button data-act="mode" data-mode="0" class="'+(U.mode===0?'on':'')+'">'+ic('eraser',15)+'Стереть</button></div>'+
+ '<button class="paymode'+(U.mode===3?' on':'')+'" data-act="mode" data-mode="3"><span class="paydot">₽</span><span class="paycopy"><b>Оплачен</b><small>Выберите этот режим и нажмите на день; повторный клик снимет отметку</small></span><span class="paystate">'+(U.mode===3?'Режим выбран':'Отметить оплату')+'</span></button>'+
  '<div class="sect"><div class="lbl">'+ml(mk(U.y,U.m))+'</div>'+calHTML(k.id,U.y,U.m)+legend()+zero+'</div>'+
  '<div class="tiles" data-tiles="'+k.id+'">'+tiles(k.id)+'</div>'+
+ '<div class="hint" data-paidcount="'+k.id+'">Оплачено в этом месяце: '+paidCount(k.id,U.y,U.m)+'</div>'+
  '<div class="sect"><div class="lbl">Расписание: '+(k.days.length?k.days.map(function(i){return WD[i];}).join(', '):'не задано')+'</div>'+
  '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-act="fill" data-id="'+k.id+'" style="flex:1">'+ic('cal',15)+'Заполнить по расписанию</button>'+
  '<button class="btn sm dgr" data-act="clear" data-id="'+k.id+'" style="flex:1">'+ic('refresh',15)+'Очистить месяц</button></div>'+
@@ -888,14 +913,14 @@ function helpCard(){
  '<div class="helpgrid"><div class="hsteps">'+
  hstep(1,'Добавьте ученика','Кнопка «Ученик» на вкладке «Табель» или «Ученики»: имя, семья, длительность урока и дни занятий.')+
  hstep(2,'Откройте календарь','Нажмите на имя в списке. На компьютере календарь месяца справа, на телефоне — под списком.')+
- hstep(3,'Отмечайте дни','Режим «Проведён» ставит урок по клику на число, повторный клик снимает отметку. «Отменён» — занятие не состоялось, «Стереть» — очистка.')+
+ hstep(3,'Отмечайте дни','Выберите «Проведён» или «Отменён» и нажмите на дату. Для оплаты отдельно выберите режим «Оплачен» и нажмите на дату. Эти две отметки независимы: изменение оплаты не меняет статус урока. «Стереть» удаляет обе отметки за выбранный день.')+
  hstep(4,'Заполняйте быстро','«Отметить по расписанию» — сегодня у всех, кто занимается в этот день. «Заполнить по расписанию» — прошедшие дни месяца у одного ученика.')+
  hstep(5,'Отправьте ссылку','Дети одной семьи получают одну ссылку: вкладка «Ссылки» → «Копировать ссылку». Родитель видит календарь и итог месяца, страница обновляется сама.')+
  hstep(6,'Копии и отмена','Excel — выгрузка и загрузка табеля. Отмена последнего действия — кнопка в шапке или Ctrl+Z.')+
  '</div>'+
  '<div class="trainwrap"><div class="trainhead"><span class="lbl">Тренировка · не влияет на табель</span><button class="btn sm" data-act="train-reset">'+ic('refresh',14)+'Сбросить</button></div>'+
  '<div id="trainBox">'+trainHTML()+'</div></div></div>'+
- '<div class="note" style="margin-top:14px"><b>Автоматических отметок нет.</b> Ни один урок не проставляется сам — только по вашему нажатию.</div></div>';
+ '<div class="note" style="margin-top:14px"><b>Автоматических отметок нет.</b> Ни один урок и ни одна оплата не отмечаются сами — только по вашему нажатию. Отметки об оплате публикуются вместе с табелем и видны родителям по их ссылке.</div></div>';
 }
 function pageSet(){
  var mc=markCount();
@@ -1064,13 +1089,14 @@ function select(id,scroll){
  patchDetail();
  if(scroll&&mob()){var d=$('#detailHost');if(d&&d.scrollIntoView)d.scrollIntoView({behavior:'smooth',block:'start'});}
 }
-function afterMark(id,date){
- changed();
- var v=mark(id,date);
+function afterMark(id,date,localOnly){
+ if(localOnly)changedLocal();else changed();
+ var v=mark(id,date),p=isPaid(id,date),k=kid(id),dp=date.split('-'),planned=PREF.sched&&!v&&date>TK&&k&&k.days.indexOf(wd(+dp[0],+dp[1]-1,+dp[2]))>=0;
  $$('[data-act="mark"][data-id="'+id+'"][data-date="'+date+'"]').forEach(function(el){
-  var we=el.classList.contains('we'),now=el.classList.contains('now'),pln=el.classList.contains('pl');
-  el.className='cd'+(v===1?' ok':v===2?' no':'')+(we?' we':'')+(now?' now':'')+(!v&&pln?' pl':'');
-  el.innerHTML=(el.dataset.day||'')+(v===1?'<i>✓</i>':v===2?'<i>×</i>':'');
+  var we=el.classList.contains('we'),now=el.classList.contains('now');
+  el.className='cd'+(v===1?' ok':v===2?' no':'')+(we?' we':'')+(now?' now':'')+(planned?' pl':'');
+  el.innerHTML=(el.dataset.day||'')+markIcons(v,p);
+  el.title=markTitle(date,v,p,planned);el.setAttribute('aria-label',el.title);
   el.classList.add('pop');setTimeout(function(){el.classList.remove('pop');},260);
  });
  var row=$('#listHost .row[data-id="'+id+'"]');
@@ -1084,8 +1110,9 @@ function afterMark(id,date){
  if(k&&k.fam){var fs=$('[data-fsum="'+k.fam+'"]');if(fs){var tt=sum(kidsOf(k.fam),U.y,U.m);fs.innerHTML=tt.done+'<small>'+lw(tt.done)+'</small>';}}
  patchStats();
  $$('[data-tiles="'+id+'"]').forEach(function(el){el.innerHTML=tiles(id);});
- var st=stat(id,U.y,U.m),tip=$('[data-zero]');
- if(tip&&(st.done+st.cancel)>0)tip.parentNode.removeChild(tip);
+  var st=stat(id,U.y,U.m),tip=$('[data-zero]');
+ if(tip&&(st.done+st.cancel+paidCount(id,U.y,U.m))>0)tip.parentNode.removeChild(tip);
+ var pc=$('[data-paidcount="'+id+'"]');if(pc)pc.textContent='Оплачено в этом месяце: '+paidCount(id,U.y,U.m);
  patchUndo();
 }
 function bindDrag(){
@@ -1134,14 +1161,14 @@ function pResolve(){
 }
 function pMonths(){
  var set={},d=P.data;set[mk(TY,TM)]=1;
- if(P.res&&d)P.res.kids.forEach(function(k){Object.keys((d.marks||{})[k.id]||{}).forEach(function(x){set[x.slice(0,7)]=1;});});
+ if(P.res&&d)P.res.kids.forEach(function(k){Object.keys((d.marks||{})[k.id]||{}).forEach(function(x){set[x.slice(0,7)]=1;});Object.keys((d.paid||{})[k.id]||{}).forEach(function(x){if(d.paid[k.id][x])set[x.slice(0,7)]=1;});});
  return Object.keys(set).sort();
 }
 function pStat(id,key){
- var p=pt(key),k=P.res.kids.filter(function(x){return x.id===id;})[0],o={done:0,cancel:0,min:0};
+ var p=pt(key),k=P.res.kids.filter(function(x){return x.id===id;})[0],o={done:0,cancel:0,min:0,paid:0};
  if(!k)return o;
  var map=(P.data.marks||{})[id]||{},n=nd(p.y,p.m),d,v;
- for(d=1;d<=n;d++){v=map[ymd(p.y,p.m,d)];if(v===1){o.done++;o.min+=k.minutes;}else if(v===2)o.cancel++;}
+ var pay=(P.data.paid||{})[id]||{};for(d=1;d<=n;d++){var date=ymd(p.y,p.m,d);v=map[date];if(v===1){o.done++;o.min+=k.minutes;}else if(v===2)o.cancel++;if(pay[date])o.paid++;}
  return o;
 }
 function loadParent(manual){
@@ -1153,7 +1180,7 @@ function loadParent(manual){
   var u=urls[i++],o=u.indexOf('api.github.com')>=0?{headers:{Accept:'application/vnd.github.raw'}}:{};
   tf(u,o,12000).then(function(r){if(!r.ok)throw new Error('http');return r.text();}).then(function(t){
    var d=norm(JSON.parse(t));if(!d)throw new Error('bad');
-   var sig=JSON.stringify({fams:d.fams,kids:d.kids,marks:d.marks,meta:d.meta});
+   var sig=JSON.stringify({fams:d.fams,kids:d.kids,marks:d.marks,paid:d.paid||{},meta:d.meta});
    var fresh=sig!==P.sig;
    P.data=d;P.sig=sig;P.err='';P.at=Date.now();P.busy=false;pResolve();
    if(fresh||!P.ready){renderParent();if(P.ready&&fresh){$$('.dt').forEach(function(el){el.classList.add('fresh');});toast('Преподаватель обновил табель');}}
@@ -1179,16 +1206,16 @@ function renderParent(){
   return;
  }
  var ms=pMonths();P.mi=cl(P.mi,0,ms.length-1);
- var key=ms[P.mi],p=pt(key),n=nd(p.y,p.m),tot={done:0,cancel:0,min:0};
- P.res.kids.forEach(function(k){var s=pStat(k.id,key);tot.done+=s.done;tot.cancel+=s.cancel;tot.min+=s.min;});
+ var key=ms[P.mi],p=pt(key),n=nd(p.y,p.m),tot={done:0,cancel:0,min:0,paid:0};
+ P.res.kids.forEach(function(k){var s=pStat(k.id,key);tot.done+=s.done;tot.cancel+=s.cancel;tot.min+=s.min;tot.paid+=s.paid;});
  var cards=P.res.kids.map(function(k){
   var s=pStat(k.id,key),ds='',f=wd(p.y,p.m,1),cal='',i;
   WD.forEach(function(w){cal+='<span class="cw">'+w+'</span>';});
   for(i=0;i<f;i++)cal+='<span class="cd void"></span>';
   for(i=1;i<=n;i++){
-   var kk=ymd(p.y,p.m,i),v=(P.data.marks[k.id]||{})[kk];
-   cal+='<span class="cd st'+(v===1?' ok':v===2?' no':'')+(wd(p.y,p.m,i)>4?' we':'')+(kk===TK?' now':'')+'">'+i+(v===1?'<i>✓</i>':v===2?'<i>×</i>':'')+'</span>';
-   if(v)ds+='<span class="dt'+(v===2?' no':'')+'">'+i+' '+GEN[p.m]+(v===2?' · отменён':'')+'</span>';
+   var kk=ymd(p.y,p.m,i),v=(P.data.marks[k.id]||{})[kk],paid=!!((P.data.paid||{})[k.id]||{})[kk];
+   cal+='<span class="cd st'+(v===1?' ok':v===2?' no':'')+(paid?' paid':'')+(wd(p.y,p.m,i)>4?' we':'')+(kk===TK?' now':'')+'">'+i+(v===1?'<i>✓</i>':v===2?'<i>×</i>':'')+(paid?'<b class="paidmark">₽</b>':'')+'</span>';
+   if(v||paid)ds+='<span class="dt'+(v===2?' no':'')+'">'+i+' '+GEN[p.m]+(v===2?' · отменён':v===1?' · проведён':'')+(paid?' · оплачен':'')+'</span>';
   }
   return '<div class="pcard"><div class="pch"><span class="ini" style="--c:'+esc(k.color)+'">'+esc(ini(k.name))+'</span><div style="flex:1;min-width:0"><b style="font-family:var(--fd);font-size:16px">'+esc(k.name)+'</b><div class="sub">'+k.minutes+' мин · '+ml(key)+'</div></div><span class="badge">'+s.done+' '+lw(s.done)+'</span></div>'+
   '<div class="pcb"><div class="cal">'+cal+'</div><div class="tiles"><div class="tile g"><i>Проведено</i><b>'+s.done+'</b></div><div class="tile"><i>Часы</i><b>'+hrs(s.min)+'</b></div><div class="tile"><i>Отменено</i><b>'+s.cancel+'</b></div></div>'+
@@ -1201,7 +1228,7 @@ function renderParent(){
  '<div class="pbig"><b>'+tot.done+'</b><span>'+lw(tot.done)+' проведено<br>за '+ml(key)+'</span></div>'+
  '<div class="pnav noprint"><button data-act="p-prev"'+(P.mi<=0?' disabled':'')+' aria-label="Предыдущий месяц">'+ic('left',16)+'</button><span class="mt">'+ml(key)+'</span>'+
  '<button data-act="p-next"'+(P.mi>=ms.length-1?' disabled':'')+' aria-label="Следующий месяц">'+ic('right',16)+'</button><button data-act="p-reload" aria-label="Обновить">'+ic('refresh',16)+'</button></div>'+
- '<div class="sline" style="border-top:1px solid rgba(255,255,255,.16);margin-top:12px;padding-top:10px"><span>Часов: '+hrs(tot.min)+'</span><span>Отменено: '+tot.cancel+'</span><span>Детей: '+P.res.kids.length+'</span></div></div>'+cards+
+ '<div class="sline" style="border-top:1px solid rgba(255,255,255,.16);margin-top:12px;padding-top:10px"><span>Часов: '+hrs(tot.min)+'</span><span>Оплачено: '+tot.paid+'</span><span>Отменено: '+tot.cancel+'</span><span>Детей: '+P.res.kids.length+'</span></div></div>'+cards+
  '<div class="card pad"><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">'+legend()+
  '<div class="noprint" style="display:flex;gap:8px;margin-left:auto"><button class="btn sm" data-act="p-reload">'+ic('refresh',14)+'Обновить</button><button class="btn sm" data-act="print">'+ic('print',14)+'Печать / PDF</button></div></div>'+
  '<div class="hint" style="margin-top:10px">Страница проверяет новые отметки каждые 30 секунд, пока она открыта.</div></div>'+
@@ -1234,24 +1261,24 @@ function fname(k){var f=k.fam?fam(k.fam):null;return f?f.name:'';}
 function buildWB(X){
  var wb=X.utils.book_new(),y=U.y,m=U.m,n=nd(y,m),hd=['Ученик','Семья'],d;
  for(d=1;d<=n;d++)hd.push(d+' '+WD[wd(y,m,d)]);
- hd.push('Проведено','Отменено','Часы');
- var rows=[['Табель за '+ml(mk(y,m))],[],hd],T={d:0,c:0,mn:0};
+ hd.push('Проведено','Отменено','Оплачено','Часы');
+ var rows=[['Табель за '+ml(mk(y,m))],[],hd],T={d:0,c:0,p:0,mn:0};
  S.kids.forEach(function(k){
-  var r=[k.name,fname(k)],dn=0,cn=0,i;
-  for(i=1;i<=n;i++){var v=mark(k.id,ymd(y,m,i));r.push(v===1?'✓':v===2?'О':'');if(v===1)dn++;else if(v===2)cn++;}
-  var mn=dn*k.minutes;r.push(dn,cn,+(mn/60).toFixed(2));T.d+=dn;T.c+=cn;T.mn+=mn;rows.push(r);
+  var r=[k.name,fname(k)],dn=0,cn=0,pn=0,i;
+  for(i=1;i<=n;i++){var dt=ymd(y,m,i),v=mark(k.id,dt),p=isPaid(k.id,dt);r.push((v===1?'✓':v===2?'О':'')+(p?' ₽':''));if(v===1)dn++;else if(v===2)cn++;if(p)pn++;}
+  var mn=dn*k.minutes;r.push(dn,cn,pn,+(mn/60).toFixed(2));T.d+=dn;T.c+=cn;T.p+=pn;T.mn+=mn;rows.push(r);
  });
  var tr=['ИТОГО',''];
  for(d=1;d<=n;d++){var q=0;S.kids.forEach(function(k){if(mark(k.id,ymd(y,m,d))===1)q++;});tr.push(q||'');}
- tr.push(T.d,T.c,+(T.mn/60).toFixed(2));rows.push(tr);rows.push([]);rows.push(['Обозначения','✓ проведён','О отменён','пусто — отметки нет']);
+ tr.push(T.d,T.c,T.p,+(T.mn/60).toFixed(2));rows.push(tr);rows.push([]);rows.push(['Обозначения','✓ проведён','О отменён','₽ оплачен','пусто — нет отметки о проведении']);
  var ws=X.utils.aoa_to_sheet(rows);
- ws['!cols']=[{wch:24},{wch:22}].concat(new Array(n).fill({wch:5})).concat([{wch:11},{wch:10},{wch:8}]);
+ ws['!cols']=[{wch:24},{wch:22}].concat(new Array(n).fill({wch:7})).concat([{wch:11},{wch:10},{wch:10},{wch:8}]);
  X.utils.book_append_sheet(wb,ws,'Табель '+mk(y,m));
- var jr=[['Дата','Ученик','Семья','Статус']],all=[];
- S.kids.forEach(function(k){var map=S.marks[k.id]||{};Object.keys(map).forEach(function(dt){all.push({dt:dt,k:k,v:map[dt]});});});
+ var jr=[['Дата','Ученик','Семья','Статус урока','Оплачен']],all=[];
+ S.kids.forEach(function(k){var map=S.marks[k.id]||{},pay=S.paid&&S.paid[k.id]||{},dates={};Object.keys(map).forEach(function(dt){dates[dt]=1;});Object.keys(pay).forEach(function(dt){if(pay[dt])dates[dt]=1;});Object.keys(dates).forEach(function(dt){all.push({dt:dt,k:k,v:mark(k.id,dt),paid:isPaid(k.id,dt)});});});
  all.sort(function(a,b){return a.dt<b.dt?-1:a.dt>b.dt?1:a.k.name.localeCompare(b.k.name,'ru');});
- all.forEach(function(o){jr.push([o.dt,o.k.name,fname(o.k),o.v===1?'Проведён':'Отменён']);});
- var wj=X.utils.aoa_to_sheet(jr);wj['!cols']=[{wch:12},{wch:24},{wch:22},{wch:14}];
+ all.forEach(function(o){jr.push([o.dt,o.k.name,fname(o.k),o.v===1?'Проведён':o.v===2?'Отменён':'',o.paid?'Да':'Нет']);});
+ var wj=X.utils.aoa_to_sheet(jr);wj['!cols']=[{wch:12},{wch:24},{wch:22},{wch:16},{wch:12}];
  X.utils.book_append_sheet(wb,wj,'Журнал');
  var kr=[['Имя','Семья','Минуты','Дни занятий','Цвет']];
  S.kids.forEach(function(k){kr.push([k.name,fname(k),k.minutes,(k.days||[]).map(function(i){return WD[i];}).join(', '),k.color]);});
@@ -1260,16 +1287,16 @@ function buildWB(X){
  var fr=[['Название','Родитель','Контакт']];S.fams.forEach(function(f){fr.push([f.name,f.parent||'',f.contact||'']);});
  var wf=X.utils.aoa_to_sheet(fr);wf['!cols']=[{wch:24},{wch:22},{wch:24}];
  X.utils.book_append_sheet(wb,wf,'Семьи');
- X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet([['Формат файла'],[''],['Лист «Журнал»: Дата, Ученик, Семья, Статус.'],['Статусы: Проведён или Отменён (также ✓, +, 1 и О, x, 2).'],['Даты: 09.12.2026 или 2026-12-09.'],['Пустая клетка ничего не меняет.']]),'Формат');
+ X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet([['Формат файла'],[''],['Лист «Журнал»: Дата, Ученик, Семья, Статус урока, Оплачен.'],['Статус урока: Проведён или Отменён. В колонке «Оплачен»: Да или Нет.'],['В листе «Табель» значок ✓ означает проведённый урок, О — отмену, ₽ — оплату.'],['Даты: 09.12.2026 или 2026-12-09.'],['Пустая клетка ничего не меняет.']]),'Формат');
  return wb;
 }
 function expX(){loadX().then(function(X){writeX(X,buildWB(X),'tabel-'+mk(U.y,U.m)+'.xlsx');closeOv();}).catch(function(){toast('Модуль Excel не загрузился — проверьте интернет','warn');});}
 function tplX(){
  loadX().then(function(X){
-  var wb=X.utils.book_new(),jr=[['Дата','Ученик','Семья','Статус']];
-  jr.push([ymd(U.y,U.m,1),'Мия Соколова','Семья Соколовых','Проведён']);
-  jr.push([ymd(U.y,U.m,3),'Мия Соколова','Семья Соколовых','Отменён']);
-  var wj=X.utils.aoa_to_sheet(jr);wj['!cols']=[{wch:12},{wch:24},{wch:22},{wch:14}];
+  var wb=X.utils.book_new(),jr=[['Дата','Ученик','Семья','Статус урока','Оплачен']];
+  jr.push([ymd(U.y,U.m,1),'Мия Соколова','Семья Соколовых','Проведён','Да']);
+  jr.push([ymd(U.y,U.m,3),'Мия Соколова','Семья Соколовых','Отменён','Нет']);
+  var wj=X.utils.aoa_to_sheet(jr);wj['!cols']=[{wch:12},{wch:24},{wch:22},{wch:16},{wch:12}];
   X.utils.book_append_sheet(wb,wj,'Журнал');
   var wk=X.utils.aoa_to_sheet([['Имя','Семья','Минуты','Дни занятий','Цвет'],['Артём Соколов','Семья Соколовых',45,'Пн, Ср','#2A5590']]);
   wk['!cols']=[{wch:24},{wch:22},{wch:9},{wch:18},{wch:10}];
@@ -1290,11 +1317,12 @@ function pDate(X,v){
 }
 function pMark(v){
  var s=nm(v);
- if(!s||s==='-'||s==='—')return 0;
- if(['проведен','проведено','да','+','✓','✔','1','done','урок','yes'].indexOf(s)>=0||s.indexOf('провед')===0)return 1;
- if(['отмена','отменен','отменено','о','x','×','2','cancel','нет'].indexOf(s)>=0||s.indexOf('отмен')===0)return 2;
+ if(!s||s==='-'||s==='—'||s==='₽')return 0;
+ if(['проведен','проведено','да','+','✓','✔','1','done','урок','yes'].indexOf(s)>=0||s.indexOf('провед')===0||s.indexOf('✓')>=0)return 1;
+ if(['отмена','отменен','отменено','о','x','×','2','cancel','нет'].indexOf(s)>=0||s.indexOf('отмен')===0||s.indexOf('×')>=0||/^о\s/.test(s))return 2;
  return -1;
 }
+function pPaid(v){var s=nm(v);return s==='да'||s==='yes'||s==='true'||s==='1'||s==='₽'||s.indexOf('оплач')>=0||s.indexOf('₽')>=0;} 
 function readWB(X,wb){
  var out={kids:[],fams:[],rows:[],sheets:[],warn:[]};
  wb.SheetNames.forEach(function(name){
@@ -1323,12 +1351,13 @@ function readWB(X,wb){
     cnt++;
    });
   }else if(f.k==='j'){
-   var jd=idx('дата'),jn=idx('ученик','имя'),js=idx('статус'),jf=idx('семья','группа');
+   var jd=idx('дата'),jn=idx('ученик','имя'),js=idx('статус урока','статус'),jp=idx('оплачен','оплата'),jf=idx('семья','группа');
    body.forEach(function(r){
     var v=String(r[jn]||'').trim();if(!v||nm(v)==='итого')return;
     var dt=pDate(X,r[jd]);if(!dt){out.warn.push('нет даты «'+r[jd]+'»');return;}
-    var st=pMark(r[js]);if(st<0){out.warn.push('непонятный статус «'+r[js]+'»');return;}
-    out.rows.push({name:v,date:dt,v:st,fam:String(r[jf]||'').trim()});cnt++;
+    var st=pMark(r[js]),paid=jp>=0&&pPaid(r[jp]);if(st<0){out.warn.push('непонятный статус «'+r[js]+'»');return;}
+    if(!st&&!paid)return;
+    out.rows.push({name:v,date:dt,v:st,paid:paid,fam:String(r[jf]||'').trim()});cnt++;
    });
   }else{
    var mn2=idx('ученик','имя'),mf=idx('семья','группа'),map=[];
@@ -1341,8 +1370,8 @@ function readWB(X,wb){
     var v=String(r[mn2]||'').trim();if(!v||nm(v)==='итого'||nm(v).indexOf('обознач')===0)return;
     for(var d=1;d<=n;d++){
      var j=map[d];if(j===undefined)continue;
-     var st=pMark(r[j]);if(st<=0)continue;
-     out.rows.push({name:v,date:ymd(p.y,p.m,d),v:st,fam:String(r[mf]||'').trim()});cnt++;
+     var st=pMark(r[j]),paid=pPaid(r[j]);if(st<=0&&!paid)continue;
+     out.rows.push({name:v,date:ymd(p.y,p.m,d),v:st,paid:paid,fam:String(r[mf]||'').trim()});cnt++;
     }
    });
   }
@@ -1354,7 +1383,7 @@ function applyImp(){
  var p=IMP;if(!p)return;
  var rep=$('#irep')&&$('#irep').checked,cre=!$('#icre')||$('#icre').checked,res={k:0,f:0,r:0};
  hist('Импорт файла');
- if(rep){S.fams=[];S.kids=[];S.marks={};}
+ if(rep){S.fams=[];S.kids=[];S.marks={};S.paid={};}
  var fm={};
  function gf(name,parent,contact){
   if(!name)return null;
@@ -1369,18 +1398,17 @@ function applyImp(){
  p.kids.forEach(function(k){
   var ex=S.kids.filter(function(x){return nm(x.name)===nm(k.name);})[0],fid=gf(k.fam);
   if(ex){ex.minutes=k.minutes||ex.minutes;if(k.days.length)ex.days=k.days;if(k.color)ex.color=k.color;if(fid)ex.fam=fid;km[nm(k.name)]=ex.id;}
-  else{var id=uid('k');S.kids.push({id:id,key:nk(),name:k.name,fam:fid,minutes:k.minutes,days:k.days,color:k.color||COL[S.kids.length%COL.length]});S.marks[id]={};km[nm(k.name)]=id;res.k++;}
+  else{var id=uid('k');S.kids.push({id:id,key:nk(),name:k.name,fam:fid,minutes:k.minutes,days:k.days,color:k.color||COL[S.kids.length%COL.length]});S.marks[id]={};S.paid[id]={};km[nm(k.name)]=id;res.k++;}
  });
  p.rows.forEach(function(r){
   var id=km[nm(r.name)];
   if(!id){
    var ex=S.kids.filter(function(x){return nm(x.name)===nm(r.name);})[0];
    if(ex)id=ex.id;
-   else if(cre){id=uid('k');S.kids.push({id:id,key:nk(),name:r.name,fam:gf(r.fam),minutes:S.meta.minutes,days:[],color:COL[S.kids.length%COL.length]});S.marks[id]={};res.k++;}
+   else if(cre){id=uid('k');S.kids.push({id:id,key:nk(),name:r.name,fam:gf(r.fam),minutes:S.meta.minutes,days:[],color:COL[S.kids.length%COL.length]});S.marks[id]={};S.paid[id]={};res.k++;}
    else return;
   }
-  if(!r.v)return;
-  setMark(id,r.date,r.v);res.r++;
+  if(r.v>0)setMark(id,r.date,r.v);if(r.paid)setPaid(id,r.date,true);if(r.v>0||r.paid)res.r++;
  });
  changed();closeOv();IMP=null;render();
  toast('Загружено отметок: '+res.r+' · новых учеников: '+res.k,'',true);
@@ -1430,7 +1458,7 @@ function saveKid(){
  act(id?'Настройка ученика':'Новый ученик',function(){
   var f2=resolveFam(fid,nf);
   if(id){var k=kid(id);if(k){k.name=name;k.fam=f2;k.minutes=mins;k.color=col;k.days=days;}}
-  else{var nid=uid('k');S.kids.push({id:nid,key:nk(),name:name,fam:f2,minutes:mins,days:days,color:col});S.marks[nid]={};U.sel=nid;}
+  else{var nid=uid('k');S.kids.push({id:nid,key:nk(),name:name,fam:f2,minutes:mins,days:days,color:col});S.marks[nid]={};S.paid[nid]={};U.sel=nid;}
  });
  closeOv();toast(id?'Настройки сохранены':'Ученик добавлен','',true);
 }
@@ -1499,10 +1527,14 @@ D.addEventListener('click',function(e){
  if(a==='filter'){U.f=t.dataset.f;$$('.chip[data-act="filter"]').forEach(function(c){c.classList.toggle('on',c.dataset.f===U.f);});patchList();patchStats();patchBulk();return;}
  if(a==='open'){if(U.tab==='kids')editKid(id);else select(id,true);return;}
  if(a==='tolist'){var l=$('#listHost');if(l&&l.scrollIntoView)l.scrollIntoView({behavior:'smooth',block:'start'});return;}
- if(a==='mode'){U.mode=+t.dataset.mode;$$('.seg [data-mode]').forEach(function(b){b.classList.toggle('on',+b.dataset.mode===U.mode);});return;}
+ if(a==='mode'){U.mode=+t.dataset.mode;$$('[data-mode]').forEach(function(b){b.classList.toggle('on',+b.dataset.mode===U.mode);});return;}
  if(a==='mark'){
-  var date=t.dataset.date,cur=mark(id,date),v=U.mode===0?0:(cur===U.mode?0:U.mode);
-  hist('Отметка');setMark(id,date,v);afterMark(id,date);return;
+  var date=t.dataset.date,cur=mark(id,date);
+  hist(U.mode===3?'Отметка об оплате':'Отметка урока');
+  if(U.mode===3){setPaid(id,date,!isPaid(id,date));}
+  else if(U.mode===0){setMark(id,date,0);setPaid(id,date,false);}
+  else{setMark(id,date,cur===U.mode?0:U.mode);}
+  afterMark(id,date);return;
  }
  if(a==='today'){
   var c=mark(id,TK),nv=c===1?2:c===2?0:1;
@@ -1520,7 +1552,7 @@ D.addEventListener('click',function(e){
   toast(c2?'Добавлено '+c2+' '+pl(c2,['урок','урока','уроков']):'Все прошедшие дни расписания уже отмечены',c2?'':'warn',c2>0);return;}
  if(a==='clear'){
   var n2=nd(U.y,U.m),c3=0;hist('Очистка месяца');
-  for(i=1;i<=n2;i++){var kk=ymd(U.y,U.m,i);if(mark(id,kk)){setMark(id,kk,0);c3++;}}
+  for(i=1;i<=n2;i++){var kk=ymd(U.y,U.m,i);if(mark(id,kk)||isPaid(id,kk)){setMark(id,kk,0);setPaid(id,kk,false);c3++;}}
   changed();patchList();patchStats();patchDetail();toast('Очищено отметок: '+c3,'bad',true);return;
  }
  if(a==='new-kid'){openOv({t:'kidForm',id:null});return;}
@@ -1529,7 +1561,7 @@ D.addEventListener('click',function(e){
  if(a==='edit-fam'){openOv({t:'famForm',id:id});return;}
  if(a==='del-kid'){
   var k=kid(id);if(!k)return;
-  okFn=function(){blur();act('Удаление ученика',function(){S.kids=S.kids.filter(function(x){return x.id!==id;});delete S.marks[id];delete U.bulk[id];if(U.sel===id)U.sel=null;});closeOv();toast('«'+esc(k.name)+'» удалён','bad',true);};
+  okFn=function(){blur();act('Удаление ученика',function(){S.kids=S.kids.filter(function(x){return x.id!==id;});delete S.marks[id];delete S.paid[id];delete U.bulk[id];if(U.sel===id)U.sel=null;});closeOv();toast('«'+esc(k.name)+'» удалён','bad',true);};
   openOv({t:'confirm',title:'Удалить ученика?',text:'<b>'+esc(k.name)+'</b> и все его отметки будут удалены. Действие можно отменить.',ok:'Удалить',danger:true});return;
  }
  if(a==='del-fam'){
@@ -1568,7 +1600,7 @@ D.addEventListener('click',function(e){
  if(a==='bulk-fam'){if(bulkIds().length)openOv({t:'bulkFam'});return;}
  if(a==='bulk-del'){
   var ids=bulkIds();if(!ids.length)return;
-  okFn=function(){blur();act('Удаление учеников',function(){S.kids=S.kids.filter(function(x){return ids.indexOf(x.id)<0;});ids.forEach(function(x){delete S.marks[x];});U.bulk={};if(ids.indexOf(U.sel)>=0)U.sel=null;});closeOv();toast('Удалено: '+ids.length,'bad',true);};
+  okFn=function(){blur();act('Удаление учеников',function(){S.kids=S.kids.filter(function(x){return ids.indexOf(x.id)<0;});ids.forEach(function(x){delete S.marks[x];delete S.paid[x];});U.bulk={};if(ids.indexOf(U.sel)>=0)U.sel=null;});closeOv();toast('Удалено: '+ids.length,'bad',true);};
   openOv({t:'confirm',title:'Удалить выбранных?',text:'Будут удалены '+ids.length+' '+pl(ids.length,['ученик','ученика','учеников'])+' и все их отметки. Действие можно отменить.',ok:'Удалить',danger:true});return;
  }
  if(a==='undo'){undo();return;}
@@ -1577,7 +1609,7 @@ D.addEventListener('click',function(e){
  if(a==='tpl'){tplX();return;}
  if(a==='imp'){$('#fx').click();return;}
  if(a==='imp-ok'){applyImp();return;}
- if(a==='jexp'){dl(new Blob([JSON.stringify(snap(),null,1)],{type:'application/json'}),'tabel-'+TK+'.json');return;}
+ if(a==='jexp'){dl(new Blob([JSON.stringify(localSnap(),null,1)],{type:'application/json'}),'tabel-'+TK+'.json');return;}
  if(a==='jimp'){$('#fj').click();return;}
  if(a==='copy'){copy(link(t.dataset.key),'Ссылка скопирована — отправьте родителю');return;}
  if(a==='copy-all'){
@@ -1609,11 +1641,11 @@ D.addEventListener('click',function(e){
  }
  if(a==='wipe'){
   var mc=markCount();
-  okFn=function(){hist('Очистка отметок');Object.keys(S.marks).forEach(function(k){S.marks[k]={};});changed();closeOv();render();toast('Все отметки удалены — календарь чист','bad',true);};
+  okFn=function(){hist('Очистка отметок');Object.keys(S.marks).forEach(function(k){S.marks[k]={};});S.paid={};changed();closeOv();render();toast('Все отметки удалены — календарь чист','bad',true);};
   openOv({t:'confirm',title:'Очистить все отметки?',text:'Ученики и семьи останутся, но все '+mc+' '+pl(mc,['отметка','отметки','отметок'])+' будут удалены. Действие можно отменить.',ok:'Очистить',danger:true});return;
  }
  if(a==='wipe-kids'){
-  okFn=function(){hist('Удаление учеников');S.kids=[];S.fams=[];S.marks={};U.sel=null;U.bulk={};changed();closeOv();render();toast('Список учеников очищен','bad',true);};
+  okFn=function(){hist('Удаление учеников');S.kids=[];S.fams=[];S.marks={};S.paid={};U.sel=null;U.bulk={};changed();closeOv();render();toast('Список учеников очищен','bad',true);};
   openOv({t:'confirm',title:'Удалить всех учеников?',text:'Будут удалены все ученики, семьи и отметки. Сначала лучше выгрузить копию. Действие можно отменить.',ok:'Удалить всех',danger:true});return;
  }
  if(a==='reset'){
