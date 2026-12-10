@@ -493,7 +493,7 @@ function seed(){
 }
 function norm(d){
  if(!d||!Array.isArray(d.kids))return null;
- d.fams=Array.isArray(d.fams)?d.fams:[];d.marks=d.marks||{};d.paid=d.paid||{};d.meta=d.meta||{};
+ d.fams=Array.isArray(d.fams)?d.fams:[];d.marks=d.marks&&typeof d.marks==='object'?d.marks:{};d.paid=d.paid&&typeof d.paid==='object'?d.paid:{};d.meta=d.meta&&typeof d.meta==='object'?d.meta:{};
  d.meta.minutes=cl(+d.meta.minutes||45,10,240);
  d.fams.forEach(function(f){if(!f.id)f.id=uid('f');if(!f.key)f.key=nk();});
  d.kids.forEach(function(k){
@@ -1002,7 +1002,7 @@ function kidForm(id){
  '<div class="field"><label>Дни занятий</label><div class="days">'+WD.map(function(w,i){return '<button type="button" class="day'+((k?k.days:[]).indexOf(i)>=0?' on':'')+'" data-act="pd" data-d="'+i+'">'+w+'</button>';}).join('')+'</div></div>'+
  '<div class="field"><label>Цвет в табеле</label><div class="sws">'+COL.map(function(c){return '<button type="button" class="csw'+(c===col?' on':'')+'" style="--c:'+c+'" data-act="pc" data-c="'+c+'" aria-label="Цвет"></button>';}).join('')+'</div><input type="hidden" name="color" id="colInp" value="'+col+'"></div>'+
  '<input type="hidden" name="id" value="'+(k?k.id:'')+'"></div>'+
- '<div class="df"><button type="button" class="btn" data-act="close">Отмена</button><button type="submit" class="btn pri">'+(k?'Сохранить':'Добавить')+'</button></div></form>';
+ '<div class="df"><button type="button" class="btn" data-act="close">Отмена</button><button type="submit" class="btn pri" data-act="save-kid">'+(k?'Сохранить':'Добавить')+'</button></div></form>';
 }
 function famForm(id){
  var f=id?fam(id):null;
@@ -1019,7 +1019,7 @@ function famForm(id){
  }).join('')||'<div class="empty">Сначала добавьте учеников</div>')+'</div></div>'+
  '<input type="hidden" name="id" value="'+(f?f.id:'')+'"></div>'+
  '<div class="df">'+(f?'<button type="button" class="btn dgr" data-act="del-fam" data-id="'+f.id+'">'+ic('trash',15)+'</button>':'')+
- '<button type="button" class="btn" data-act="close">Отмена</button><button type="submit" class="btn pri">'+(f?'Сохранить':'Создать')+'</button></div></form>';
+ '<button type="button" class="btn" data-act="close">Отмена</button><button type="submit" class="btn pri" data-act="save-fam">'+(f?'Сохранить':'Создать')+'</button></div></form>';
 }
 function viewForm(){
  return '<form id="vf" style="display:contents">'+ovHead('Сохранить вид','Поиск, фильтр и сортировка')+'<div class="db">'+
@@ -1449,6 +1449,7 @@ function resolveFam(fid,nf){
 }
 function saveKid(){
  var f=$('#kf');if(!f)return;
+ S.kids=Array.isArray(S.kids)?S.kids:[];S.fams=Array.isArray(S.fams)?S.fams:[];S.marks=S.marks||{};S.paid=S.paid||{};
  var fd=new FormData(f),name=String(fd.get('name')||'').trim();
  if(!name){var e=$('#kErr');if(e)e.hidden=false;return;}
  var id=String(fd.get('id')||''),fid=String(fd.get('fam')||''),nf=String(fd.get('newfam')||'').trim();
@@ -1464,6 +1465,7 @@ function saveKid(){
 }
 function saveFam(){
  var f=$('#ff');if(!f)return;
+ S.fams=Array.isArray(S.fams)?S.fams:[];S.kids=Array.isArray(S.kids)?S.kids:[];S.marks=S.marks||{};S.paid=S.paid||{};
  var fd=new FormData(f),name=String(fd.get('name')||'').trim();
  if(!name){var e=$('#fErr');if(e)e.hidden=false;return;}
  var id=String(fd.get('id')||''),ks=fd.getAll('kid').map(String);
@@ -1516,6 +1518,9 @@ D.addEventListener('click',function(e){
  if(e.target&&e.target.tagName==='INPUT'&&e.target.type==='checkbox')return;
  var t=e.target.closest?e.target.closest('[data-act]'):null;if(!t)return;
  var a=t.dataset.act,id=t.dataset.id,i;
+ // Надёжное сохранение по нажатию на кнопку, в том числе в мобильных браузерах.
+ if(a==='save-kid'){e.preventDefault();saveKid();return;}
+ if(a==='save-fam'){e.preventDefault();saveFam();return;}
  if(a==='tab'){e.preventDefault();blur();go(t.dataset.tab);return;}
  if(a==='kb'){blur();return;}
  if(a==='close'){closeOv();return;}
